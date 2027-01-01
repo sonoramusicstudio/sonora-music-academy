@@ -26,7 +26,7 @@ This is a working implementation, not a claim that every item in the original ma
 | Grounded AI tutor | Citation-first local fallback implemented; optional Edge Function source included, not deployed |
 | Admin Studio | Role-checked lesson editor and audit-log UI implemented; an admin role must be assigned by an owner |
 | PWA | Manifest and service-worker shell cache implemented |
-| Capacitor Android roadmap | Configuration and npm tooling implemented; no APK or Play Store release is claimed |
+| Capacitor Android project | Android project generated and synced with branded launcher/splash assets and HTTPS deep linking; no APK or Play Store release is claimed |
 | Automated tests | Vitest unit tests and Playwright browser tests included |
 
 ### Deliberately unfinished scope
