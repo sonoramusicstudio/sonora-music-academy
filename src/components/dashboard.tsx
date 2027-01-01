@@ -1,98 +1,205 @@
 'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, AudioLines, BookOpen, CheckCircle2, Clock3, Headphones, Piano,
-  Play, Sparkles, SlidersHorizontal, TrendingUp, Workflow,
+  ArrowRight, BookOpen, Headphones, Piano, Sparkles, Flame, Bookmark, CheckCircle2,
+  Sliders, MonitorSpeaker, Bot, Shield,
 } from 'lucide-react';
+import { useSonora } from '@/lib/progress-context';
 import { CHAPTERS } from '@/lib/content/chapters';
 import { CURRICULUM } from '@/lib/content/curriculum';
-import { useSonora } from '@/lib/progress-context';
-import { t } from '@/lib/i18n';
-import { Badge, Card, ProgressBar } from './ui';
-import { BrandMark } from './brand-mark';
-
-function HeroVisual() {
-  return <div className="relative mt-8 overflow-hidden rounded-2xl border border-line bg-[#0c0e13] p-5 sm:mt-10 sm:p-6">
-    <div className="grid-texture absolute inset-0 opacity-50" />
-    <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
-      <div className="flex-1">
-        <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.16em] text-mint"><span className="h-1.5 w-1.5 rounded-full bg-mint" /> Live learning environment</div>
-        <div className="display text-2xl text-white sm:text-3xl">From first note to final mix.</div>
-        <p className="mt-2 max-w-md text-xs leading-6 muted">Read the idea. Hear the change. Test it in the lab.</p>
-        <div className="mt-5 flex flex-wrap gap-3"><Link href="/library/" className="gold-button"><BookOpen size={15} /> {t('en', 'startLearning')}</Link><Link href="/lab/" className="secondary-button"><SlidersHorizontal size={15} /> {t('en', 'openLab')}</Link></div>
-      </div>
-      <div className="w-full max-w-[330px] shrink-0">
-        <svg viewBox="0 0 340 150" className="h-auto w-full" role="img" aria-label="SONORA audio waveform visualization">
-          <defs><linearGradient id="wave" x1="0" x2="1"><stop offset="0" stopColor="#5CC8A0" /><stop offset=".5" stopColor="#F4C97A" /><stop offset="1" stopColor="#E8A84B" /></linearGradient></defs>
-          <path d="M0 75 H340" stroke="#262A36" strokeWidth="1" />
-          {[20, 40, 60, 80, 100, 120].map((y) => <path key={y} d={`M0 ${y} H340`} stroke="#1D222C" strokeWidth="1" />)}
-          <path d="M0 75 C12 75 12 42 24 42 S36 108 48 108 S60 24 72 24 S84 128 96 128 S108 48 120 48 S132 98 144 98 S156 34 168 34 S180 116 192 116 S204 58 216 58 S228 92 240 92 S252 18 264 18 S276 122 288 122 S300 52 312 52 S324 88 340 88" fill="none" stroke="url(#wave)" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M0 75 C20 75 20 60 40 60 S60 90 80 90 S100 52 120 52 S140 98 160 98 S180 62 200 62 S220 88 240 88 S260 44 280 44 S300 96 320 96 S330 75 340 75" fill="none" stroke="#5CC8A0" strokeOpacity=".35" strokeWidth="1.5" />
-          <circle cx="264" cy="18" r="4" fill="#F4C97A" /><circle cx="72" cy="24" r="3" fill="#5CC8A0" />
-        </svg>
-        <div className="mt-2 flex items-center justify-between text-[10px] muted"><span>48 kHz · 24 bit</span><span className="text-mint">SIGNAL CLEAN</span></div>
-      </div>
-    </div>
-  </div>;
-}
+import { overallProgress } from '@/lib/storage';
+import { t, UI } from '@/lib/i18n';
+import { Badge, Eyebrow, Heading, Panel, ProgressRing } from './ui';
+import type { Locale } from '@/lib/types';
 
 export function Dashboard() {
-  const { state } = useSonora();
-  const lang = state.language;
-  const completed = Object.values(state.progress).filter((p) => p.completed).length;
-  const average = Object.keys(state.progress).length ? Math.round(Object.values(state.progress).reduce((sum, p) => sum + p.percent, 0) / Object.keys(state.progress).length) : 0;
-  const next = CHAPTERS.find((c) => !state.progress[c.slug]?.completed) ?? CHAPTERS[0];
-  const nextProgress = state.progress[next.slug]?.percent ?? 0;
-  const featured = CHAPTERS.slice(0, 3);
+  const { state, userEmail } = useSonora();
+  const locale = state.locale;
+  const total = CHAPTERS.length;
+  const overall = overallProgress(state, total);
+  const completed = Object.values(state.progress).filter((p) => p.status === 'completed').length;
+  const inProgress = Object.values(state.progress).filter((p) => p.status === 'in_progress');
+  const recent = state.lastVisited.map((slug) => CHAPTERS.find((c) => c.slug === slug)).filter(Boolean).slice(0, 3);
+  const nextChapter = inProgress[0]
+    ? CHAPTERS.find((c) => c.slug === inProgress[0].chapterSlug)
+    : CHAPTERS.find((c) => !state.progress[c.slug]) ?? CHAPTERS[0];
+  const bookmarks = state.bookmarks.slice(0, 3);
 
-  return <div>
-    <section className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#171a22] via-[#101218] to-[#0b0d12] px-6 py-8 sm:px-9 sm:py-10">
-      <div className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-amber/[.07] blur-3xl" />
-      <div className="relative max-w-3xl">
-        <div className="mb-5 flex items-center gap-3"><BrandMark className="h-11 w-11" /><span className="eyebrow">SONORA / Learning ecosystem</span></div>
-        <h1 className="display text-[42px] font-semibold leading-[1.04] text-white sm:text-6xl">Understand sound.<br /><span className="text-gold">Create music.</span><br />Engineer excellence.</h1>
-        <p className="mt-5 max-w-xl text-sm leading-7 muted">A textbook-first academy for music theory, production, recording, mixing and audio engineering — with interactive tools that make every concept audible.</p>
-        <HeroVisual />
-      </div>
-    </section>
-
-    <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {[
-        { label: 'Curriculum', value: '12', note: 'modules mapped', icon: BookOpen, tone: 'text-gold' },
-        { label: 'Published chapters', value: String(CHAPTERS.length), note: 'original textbook content', icon: CheckCircle2, tone: 'text-mint' },
-        { label: 'Your progress', value: `${average}%`, note: `${completed} chapters complete`, icon: TrendingUp, tone: 'text-gold' },
-        { label: 'Languages', value: '03', note: 'English · Sinhala · Tamil', icon: Headphones, tone: 'text-mint' },
-      ].map((stat) => <Card key={stat.label} className="p-5"><div className="flex items-start justify-between"><div><div className="text-[11px] font-semibold uppercase tracking-[.12em] muted">{stat.label}</div><div className={`display mt-2 text-3xl ${stat.tone}`}>{stat.value}</div><div className="mt-1 text-[11px] muted">{stat.note}</div></div><stat.icon size={19} className={stat.tone} strokeWidth={1.5} /></div></Card>)}
-    </section>
-
-    <div className="mt-8 grid gap-6 xl:grid-cols-[1.45fr_1fr]">
-      <section>
-        <div className="mb-4 flex items-end justify-between"><div><div className="eyebrow mb-2">Your learning path</div><h2 className="display text-2xl text-white">{t(lang, 'continueLearning')}</h2></div><Link href="/library/" className="text-xs font-bold text-gold hover:text-white">View library →</Link></div>
-        <Card className="overflow-hidden">
-          <div className="grid sm:grid-cols-[1fr_180px]">
-            <div className="p-6 sm:p-7">
-              <div className="mb-3 flex flex-wrap items-center gap-2"><Badge tone="amber">MODULE {String(next.moduleLevel).padStart(2, '0')}</Badge><Badge>{next.readingMinutes} min read</Badge></div>
-              <h3 className="display text-2xl leading-tight text-white">{next.title[lang]}</h3>
-              <p className="mt-3 line-clamp-3 text-sm leading-6 muted">{next.introduction}</p>
-              <div className="mt-6"><ProgressBar value={nextProgress} label="Chapter progress" /></div>
-              <div className="mt-6 flex flex-wrap gap-3"><Link href={`/library/${next.slug}/`} className="gold-button"><Play size={14} /> {nextProgress ? 'Continue chapter' : t(lang, 'readChapter')}</Link><button className="secondary-button" onClick={() => window.location.assign(`/library/${next.slug}/#quiz`)}>{t(lang, 'quiz')}</button></div>
+  return (
+    <div className="space-y-8">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-brass-400/25 bg-gradient-to-br from-ink-850 via-ink-900 to-ink-950 p-6 sm:p-9">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brass-400/10 blur-3xl" />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-2xl">
+            <Eyebrow>SONORA · Music &amp; Audio Engineering Academy</Eyebrow>
+            <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+              {t(UI.tagline, locale)}
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+              {locale === 'si'
+                ? 'සාමාන්‍ය වීඩියෝ පාඨමාලාවක් නොවෙයි — සංගීත සිද්ධාන්තය, සංයෝජනය, පටිගත කිරීම, මික්සිං සහ මාස්ටරිං සියල්ල එකම පාඨපොත් පරිසර පද්ධතියකින් සහ සජීවී Audio Lab එකකින් ඉගෙන ගන්න.'
+                : locale === 'ta'
+                ? 'வீடியோப் பாடமல்ல — இசைக் கோட்பாடு, பதிவு, மிக்சிங், மாஸ்டரிங் அனைத்தையும் பாடப்புத்தகங்களும் நேரடி Audio Lab-ம் மூலம் கற்றுக்கொள்ளுங்கள்.'
+                : 'A textbook-first academy with original structured chapters, interactive Web Audio experiments, music theory tools and a grounded AI tutor — in Sinhala, English and Tamil.'}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={nextChapter ? `/library/${nextChapter.slug}/` : '/library/'} className="btn-primary">
+                {t(UI.common.continue, locale)} <ArrowRight size={16} />
+              </Link>
+              <Link href="/lab/" className="btn-ghost"><Sliders size={16} /> Audio Lab</Link>
             </div>
-            <div className="grid-texture flex items-center justify-center border-t border-line bg-black/20 p-6 sm:border-l sm:border-t-0"><div className="text-center"><div className="display text-6xl text-gold/80">{String(next.moduleLevel).padStart(2, '0')}</div><div className="mt-2 text-[10px] font-bold uppercase tracking-[.16em] muted">Next chapter</div></div></div>
           </div>
-        </Card>
-        <div className="mt-6"><div className="mb-4 flex items-end justify-between"><h2 className="display text-2xl text-white">{t(lang, 'recommended')}</h2><span className="text-[11px] muted">Start with the fundamentals</span></div><div className="grid gap-3 md:grid-cols-3">{featured.map((chapter, i) => <Link key={chapter.slug} href={`/library/${chapter.slug}/`} className="panel-flat group p-4 transition hover:border-amber/40 hover:bg-elevated"><div className="mb-5 flex items-center justify-between"><span className="font-mono text-xs text-amber">0{i + 1}</span><ArrowRight size={15} className="muted transition group-hover:translate-x-1 group-hover:text-gold" /></div><h3 className="text-sm font-semibold leading-5 text-white">{chapter.title[lang]}</h3><div className="mt-3 flex items-center gap-1.5 text-[10px] muted"><Clock3 size={12} />{chapter.readingMinutes} min</div></Link>)}</div></div>
+          <div className="flex items-center gap-5 rounded-2xl border border-ink-700 bg-ink-900/70 px-6 py-5">
+            <ProgressRing percent={overall} size={92} />
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Academy progress</div>
+              <div className="mt-1 text-2xl font-bold text-white">{completed} <span className="text-sm font-normal text-slate-400">/ {total} chapters</span></div>
+              <div className="mt-1 text-xs text-brass-300">{userEmail ? `Synced · ${userEmail}` : 'Local learning mode'}</div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <aside className="space-y-5">
-        <Card className="p-5"><div className="mb-4 flex items-center justify-between"><div className="eyebrow">Practice studio</div><Sparkles size={16} className="text-amber" /></div><h3 className="display text-xl text-white">Make the concept audible.</h3><p className="mt-2 text-xs leading-6 muted">Explore scales on a virtual piano, shape an EQ curve, or hear compression in real time.</p><div className="mt-5 grid grid-cols-2 gap-3"><Link href="/theory/" className="panel-flat p-3 text-center transition hover:border-amber/40"><Piano size={20} className="mx-auto text-gold" /><span className="mt-2 block text-[11px] font-semibold">Theory Studio</span></Link><Link href="/lab/" className="panel-flat p-3 text-center transition hover:border-amber/40"><AudioLines size={20} className="mx-auto text-mint" /><span className="mt-2 block text-[11px] font-semibold">Audio Lab</span></Link></div></Card>
-        <Card className="p-5"><div className="mb-4 flex items-center justify-between"><div className="eyebrow">Daily practice</div><span className="badge badge-mint">5 min</span></div><div className="flex gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-mint/10 text-mint"><Headphones size={17} /></div><div><h4 className="text-sm font-semibold text-white">Interval recognition</h4><p className="mt-1 text-[11px] leading-5 muted">Play two notes. Name the distance between them.</p><Link href="/theory/#ear-training" className="mt-2 inline-block text-[11px] font-bold text-gold">Start exercise →</Link></div></div></Card>
-        <Card className="p-5"><div className="mb-4 flex items-center justify-between"><div className="eyebrow">Your library</div><BookOpen size={16} className="text-amber" /></div>{state.bookmarks.length === 0 && state.notes.length === 0 ? <p className="text-xs leading-6 muted">Bookmark a section or add a personal note while reading. They will appear here.</p> : <div className="space-y-3">{state.bookmarks.slice(0, 2).map((b) => <Link key={`${b.chapterSlug}-${b.sectionId}`} href={`/library/${b.chapterSlug}/#${b.sectionId}`} className="block rounded-lg border border-line p-3 text-xs text-gold hover:border-amber/40">{CHAPTERS.find((c) => c.slug === b.chapterSlug)?.title[lang] ?? b.chapterSlug}<span className="mt-1 block text-[10px] muted">{b.sectionId}</span></Link>)}{state.notes.slice(0, 2).map((n) => <div key={n.id} className="rounded-lg border border-line p-3 text-xs text-white"><span className="mb-1 block text-[10px] text-mint">Personal note</span>{n.content.slice(0, 90)}{n.content.length > 90 ? '…' : ''}</div>)}</div>}</Card>
-      </aside>
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Continue learning */}
+        <Panel className="p-5 lg:col-span-2">
+          <div className="mb-4 flex items-center justify-between">
+            <Heading title={t(UI.common.continue, locale)} />
+            <Link href="/library/" className="text-xs font-semibold text-brass-300 hover:underline">View all →</Link>
+          </div>
+          {nextChapter && (
+            <Link href={`/library/${nextChapter.slug}/`} className="panel-hover block rounded-xl border border-ink-700 bg-ink-900/70 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Badge tone="brass">{nextChapter.moduleCode}</Badge>
+                    <span className="text-xs text-slate-500">Chapter {nextChapter.number} · {nextChapter.minutes} {t(UI.common.minutes, locale)}</span>
+                  </div>
+                  <h3 className="mt-2 text-base font-bold text-white">{t(nextChapter.title, locale)}</h3>
+                  <p className="mt-1 text-xs text-slate-400">{t(nextChapter.subtitle, locale)}</p>
+                </div>
+                <ArrowRight className="text-brass-400" size={20} />
+              </div>
+              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-ink-750">
+                <div className="h-full rounded-full bg-brass-400" style={{ width: `${state.progress[nextChapter.slug]?.percent ?? 0}%` }} />
+              </div>
+            </Link>
+          )}
+          {recent.length > 0 && (
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {recent.map((ch) => ch && (
+                <Link key={ch.slug} href={`/library/${ch.slug}/`} className="flex items-center justify-between rounded-lg border border-ink-700/70 bg-ink-900/50 px-3 py-2.5 text-xs text-slate-300 hover:border-brass-400/30">
+                  <span className="truncate">{t(ch.title, locale)}</span>
+                  <span className="ml-2 font-mono text-brass-300">{state.progress[ch.slug]?.percent ?? 0}%</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Panel>
+
+        {/* Daily practice */}
+        <Panel className="p-5">
+          <Eyebrow>Daily practice</Eyebrow>
+          <h2 className="mt-2 flex items-center gap-2 text-lg font-bold text-white"><Flame size={18} className="text-brass-400" /> {state.practiceGoalMinutes} min goal</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">Build ear, rhythm and signal-chain intuition with short focused sessions.</p>
+          <div className="mt-4 space-y-2">
+            <Link href="/theory/" className="flex items-center gap-3 rounded-xl border border-ink-700 bg-ink-900/70 p-3 text-sm hover:border-signal-400/40">
+              <Piano size={17} className="text-signal-400" /> Scale &amp; chord drill <ArrowRight size={14} className="ml-auto text-slate-500" />
+            </Link>
+            <Link href="/lab/" className="flex items-center gap-3 rounded-xl border border-ink-700 bg-ink-900/70 p-3 text-sm hover:border-signal-400/40">
+              <Headphones size={17} className="text-signal-400" /> Ear training <ArrowRight size={14} className="ml-auto text-slate-500" />
+            </Link>
+            <Link href="/tutor/" className="flex items-center gap-3 rounded-xl border border-ink-700 bg-ink-900/70 p-3 text-sm hover:border-signal-400/40">
+              <Sparkles size={17} className="text-signal-400" /> Ask the tutor <ArrowRight size={14} className="ml-auto text-slate-500" />
+            </Link>
+          </div>
+        </Panel>
+      </div>
+
+      {/* Quick tools */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          { href: '/library/', icon: BookOpen, label: 'Textbooks', tone: 'text-brass-400' },
+          { href: '/theory/', icon: Piano, label: 'Theory Studio', tone: 'text-signal-400' },
+          { href: '/lab/', icon: Sliders, label: 'Audio Lab', tone: 'text-signal-400' },
+          { href: '/daw/', icon: MonitorSpeaker, label: 'DAW Academy', tone: 'text-brass-400' },
+          { href: '/tutor/', icon: Bot, label: 'AI Tutor', tone: 'text-signal-400' },
+          { href: '/admin/', icon: Shield, label: 'Admin Studio', tone: 'text-slate-300' },
+        ].map(({ href, icon: Icon, label, tone }) => (
+          <Link key={href} href={href} className="panel panel-hover flex flex-col items-center gap-2 p-4 text-center">
+            <Icon size={22} className={tone} />
+            <span className="text-xs font-semibold text-slate-200">{label}</span>
+          </Link>
+        ))}
+      </div>
+
+      {/* 12-module roadmap */}
+      <div>
+        <Heading title="12-Level Curriculum" subtitle="From music fundamentals to professional studio engineering" action={<Badge tone="signal">{CURRICULUM.length} modules</Badge>} />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CURRICULUM.map((m) => {
+            const moduleChapters = CHAPTERS.filter((c) => c.moduleCode === m.code);
+            const done = moduleChapters.filter((c) => state.progress[c.slug]?.status === 'completed').length;
+            return (
+              <Panel key={m.code} className="p-4">
+                <div className="flex items-start justify-between">
+                  <Badge tone="brass">{m.code}</Badge>
+                  <span className="text-[11px] text-slate-500">{done}/{moduleChapters.length} authored</span>
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-white">{t(m.title, locale)}</h3>
+                <p className="mt-1.5 line-clamp-2 text-xs text-slate-400">{t(m.summary, locale)}</p>
+                <div className="mt-3 h-1 overflow-hidden rounded-full bg-ink-750">
+                  <div className="h-full bg-brass-400" style={{ width: `${moduleChapters.length ? (done / moduleChapters.length) * 100 : 0}%` }} />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {m.topics.slice(0, 3).map((topic) => <span key={topic} className="rounded bg-ink-800 px-1.5 py-0.5 text-[10px] text-slate-400">{topic}</span>)}
+                  {m.topics.length > 3 && <span className="text-[10px] text-slate-500">+{m.topics.length - 3}</span>}
+                </div>
+              </Panel>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bookmarks & achievements */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Panel className="p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><Bookmark size={16} className="text-brass-400" /> {t(UI.common.bookmark, locale)}s</h2>
+          {bookmarks.length === 0 ? (
+            <p className="text-xs text-slate-500">Bookmark a section while reading to find it here.</p>
+          ) : (
+            <div className="space-y-2">
+              {bookmarks.map((b) => (
+                <Link key={b.id} href={`/library/${b.chapterSlug}/#${b.sectionKey}`} className="block rounded-lg bg-ink-900/70 px-3 py-2 text-xs text-slate-300 hover:text-brass-300">
+                  {t(CHAPTERS.find((c) => c.slug === b.chapterSlug)?.title ?? { en: b.chapterSlug, si: b.chapterSlug, ta: b.chapterSlug }, locale)} · <span className="text-slate-500">{b.sectionKey}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Panel>
+        <Panel className="p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white"><CheckCircle2 size={16} className="text-signal-400" /> Achievements</h2>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { label: 'First chapter', earned: completed >= 1 },
+              { label: '5 chapters', earned: completed >= 5 },
+              { label: 'Quiz scholar', earned: state.quizScores.length >= 1 },
+            ].map((a) => (
+              <div key={a.label} className={`rounded-xl border p-3 text-center ${a.earned ? 'border-brass-400/40 bg-brass-400/10 text-brass-300' : 'border-ink-700 bg-ink-900/50 text-slate-500'}`}>
+                <CheckCircle2 size={18} className="mx-auto mb-1.5" />
+                <div className="text-[11px] font-semibold">{a.label}</div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
     </div>
+  );
+}
 
-    <section className="mt-10"><div className="mb-5 flex items-end justify-between"><div><div className="eyebrow mb-2">Complete curriculum</div><h2 className="display text-2xl text-white">Twelve levels. One craft.</h2></div><span className="text-[11px] muted">Curriculum mapped · chapters published progressively</span></div><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{CURRICULUM.map((module) => { const count = CHAPTERS.filter((c) => c.moduleLevel === module.level).length; return <Link key={module.level} href={count ? `/library/?module=${module.level}` : '/library/'} className="panel-flat group p-5 transition hover:border-amber/35 hover:bg-elevated"><div className="flex items-start justify-between"><span className="font-mono text-xs text-amber">LEVEL {String(module.level).padStart(2, '0')}</span><span className={`badge ${count ? 'badge-mint' : 'badge-muted'}`}>{count ? `${count} chapter${count === 1 ? '' : 's'}` : 'Mapped'}</span></div><h3 className="mt-4 text-sm font-semibold text-white">{module.title[lang]}</h3><p className="mt-2 line-clamp-2 text-[11px] leading-5 muted">{module.description[lang]}</p><div className="mt-4 flex items-center justify-between text-[10px] muted"><span>{module.lessonCount} lessons planned</span><ArrowRight size={13} className="transition group-hover:translate-x-1 group-hover:text-gold" /></div></Link>; })}</div></section>
-
-    <section className="mt-10 grid gap-4 md:grid-cols-3"><Link href="/daw/" className="panel p-5 transition hover:border-amber/40"><Workflow size={21} className="text-gold" /><h3 className="mt-4 text-sm font-semibold text-white">DAW Academy</h3><p className="mt-2 text-xs leading-6 muted">Version-aware paths for Cubase 5, Studio One and Pro Tools.</p></Link><Link href="/tutor/" className="panel p-5 transition hover:border-amber/40"><Sparkles size={21} className="text-mint" /><h3 className="mt-4 text-sm font-semibold text-white">AI Music Tutor</h3><p className="mt-2 text-xs leading-6 muted">Grounded explanations and chapter citations, with server-side provider keys.</p></Link><Link href="/admin/" className="panel p-5 transition hover:border-amber/40"><BookOpen size={21} className="text-gold" /><h3 className="mt-4 text-sm font-semibold text-white">Admin Studio</h3><p className="mt-2 text-xs leading-6 muted">Manage curriculum, translations and publishing through secure roles.</p></Link></section>
-  </div>;
+export function LocalePill({ locale }: { locale: Locale }) {
+  return <span className="rounded bg-ink-800 px-1.5 py-0.5 text-[10px] uppercase text-slate-400">{locale}</span>;
 }

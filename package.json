@@ -2,12 +2,11 @@
   "name": "sonora-music-academy",
   "version": "1.0.0",
   "private": true,
-  "description": "SONORA — Music & Audio Engineering Academy",
+  "description": "SONORA — Textbook-first Music & Audio Engineering Academy",
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
     "start": "next start -H 0.0.0.0",
-    "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -16,9 +15,6 @@
     "cap:android": "cap open android"
   },
   "dependencies": {
-    "@capacitor/android": "^7.6.11",
-    "@capacitor/cli": "^7.6.11",
-    "@capacitor/core": "^7.6.11",
     "@supabase/supabase-js": "^2.57.4",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
@@ -27,6 +23,9 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",

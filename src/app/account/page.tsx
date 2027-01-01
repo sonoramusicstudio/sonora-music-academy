@@ -1,2 +1,7 @@
-import { Account } from '@/components/account';
-export default function AccountPage() { return <Account />; }
+import { AccountPage } from '@/components/account-page';
+
+export const metadata = { title: 'Account — SONORA' };
+
+export default function AccountPageRoute() {
+  return <AccountPage />;
+}

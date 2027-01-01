@@ -1,89 +1,128 @@
-export type Language = 'en' | 'si' | 'ta';
-export type Theme = 'studio' | 'sepia' | 'high-contrast';
+export type Locale = 'en' | 'si' | 'ta';
+export type ReadingTheme = 'midnight' | 'paper' | 'sepia';
+export type Difficulty = 'foundation' | 'intermediate' | 'advanced';
 
-export interface Section {
+export interface LocalizedText {
+  en: string;
+  si: string;
+  ta: string;
+}
+
+export interface GlossaryEntry {
+  term: string;
+  si: string;
+  ta: string;
+  definition: string;
+}
+
+export interface QuizItem {
   id: string;
-  heading: string;
-  paragraphs: string[];
-  diagram?: { caption: string; type: 'wave' | 'spectrum' | 'signal-chain' | 'keyboard' | 'envelope' };
+  prompt: LocalizedText;
+  options: LocalizedText[];
+  correct: number;
+  explanation: LocalizedText;
+}
+
+export interface AudioDemo {
+  id: string;
+  title: LocalizedText;
+  description: string;
+  kind: 'tone' | 'eq' | 'compression' | 'rhythm' | 'chord' | 'noise';
+  frequency?: number;
+  durationMs?: number;
+}
+
+export interface DiagramSpec {
+  id: string;
+  caption: LocalizedText;
+  kind: 'wave' | 'spectrum' | 'signal-chain' | 'adsr' | 'piano' | 'room';
 }
 
 export interface Formula {
   label: string;
   expression: string;
-  note?: string;
+  note: string;
 }
 
-export interface QuizQuestion {
-  id: string;
-  prompt: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
+export interface ChapterSection {
+  key: string;
+  heading: LocalizedText;
+  paragraphs: LocalizedText[];
+  bullets?: LocalizedText[];
+  callout?: LocalizedText;
 }
 
 export interface Chapter {
   slug: string;
-  moduleLevel: number;
-  chapterNumber: number;
-  title: Record<Language, string>;
-  readingMinutes: number;
-  glossary: Record<string, { si: string; ta: string }>;
-  objectives: string[];
-  introduction: string;
-  sections: Section[];
+  number: number;
+  moduleCode: string;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  difficulty: Difficulty;
+  minutes: number;
+  objectives: LocalizedText[];
+  sections: ChapterSection[];
   formulas: Formula[];
-  studioExamples: string[];
-  audioDemonstrations: { title: string; description: string; frequencyHz?: number; waveform?: OscillatorType }[];
-  practicalExperiments: string[];
-  commonMistakes: string[];
-  summary: string;
-  exercises: string[];
-  quiz: QuizQuestion[];
+  diagrams: DiagramSpec[];
+  studioExample: LocalizedText;
+  audioDemos: AudioDemo[];
+  commonMistakes: LocalizedText[];
+  experiment: LocalizedText;
+  summary: LocalizedText[];
+  exercises: LocalizedText[];
+  quiz: QuizItem[];
   references: string[];
+  glossary: GlossaryEntry[];
 }
 
-export interface ModuleInfo {
-  level: number;
-  slug: string;
-  title: Record<Language, string>;
-  description: Record<Language, string>;
+export interface CurriculumModule {
+  code: string;
+  title: LocalizedText;
+  summary: LocalizedText;
   topics: string[];
-  lessonCount: number;
-  dawPath?: boolean;
+  level: number;
+}
+
+export interface DawPath {
+  id: string;
+  name: string;
+  version: string;
+  versionNote: LocalizedText;
+  description: LocalizedText;
+  lessons: { title: string; versionSpecific: boolean; notes: string }[];
 }
 
 export interface ProgressRecord {
+  chapterSlug: string;
   percent: number;
-  completed: boolean;
+  completedSections: string[];
+  lastSection: string;
+  status: 'in_progress' | 'completed';
   updatedAt: string;
 }
 
-export interface UserNote {
+export interface BookmarkRecord {
   id: string;
   chapterSlug: string;
-  sectionId: string;
-  content: string;
-  color: 'amber' | 'mint' | 'coral';
+  sectionKey: string;
+  label: string;
   createdAt: string;
 }
 
-export interface Bookmark {
+export interface NoteRecord {
+  id: string;
   chapterSlug: string;
-  sectionId: string;
+  sectionKey: string;
+  content: string;
+  highlight?: string;
+  color: string;
   createdAt: string;
+  updatedAt: string;
 }
 
-export interface LocalState {
-  version: number;
-  language: Language;
-  theme: Theme;
-  fontSize: number;
-  progress: Record<string, ProgressRecord>;
-  bookmarks: Bookmark[];
-  notes: UserNote[];
-  highlights: Record<string, string[]>;
-  offlineDownloads: string[];
-  quizScores: Record<string, number>;
-  pendingSync: { entity: string; payload: unknown; at: string }[];
+export interface QuizScoreRecord {
+  chapterSlug: string;
+  score: number;
+  total: number;
+  date: string;
 }

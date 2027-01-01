@@ -1,100 +1,170 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
-  AudioLines, BookOpen, Bot, ChevronRight, Globe2, LayoutDashboard, Menu,
-  Piano, Shield, SlidersHorizontal, Wifi, WifiOff, Workflow, X,
+  LayoutDashboard, BookOpen, Piano, Sliders, MonitorSpeaker, Bot, Shield,
+  UserCircle2, Search, Globe, Wifi, WifiOff, Menu, X, Headphones,
 } from 'lucide-react';
+import clsx from 'clsx';
+import { BrandMark } from './brand-mark';
 import { useSonora } from '@/lib/progress-context';
-import { LANGUAGES, t } from '@/lib/i18n';
+import { LOCALES, t, UI } from '@/lib/i18n';
+import type { Locale } from '@/lib/types';
 
 const NAV = [
-  { href: '/', key: 'dashboard', icon: LayoutDashboard },
-  { href: '/library/', key: 'library', icon: BookOpen },
-  { href: '/theory/', key: 'theory', icon: Piano },
-  { href: '/lab/', key: 'lab', icon: SlidersHorizontal },
-  { href: '/daw/', key: 'daw', icon: Workflow },
-  { href: '/tutor/', key: 'tutor', icon: Bot },
-  { href: '/admin/', key: 'admin', icon: Shield },
-] as const;
-
-function Logo() {
-  return <Link href="/" className="group flex items-center gap-3" aria-label="SONORA home">
-    <span className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-amber/40 bg-amber/10 text-gold shadow-glow">
-      <AudioLines size={20} strokeWidth={1.7} />
-      <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-mint" />
-    </span>
-    <span><span className="display text-[22px] font-semibold tracking-[.12em] text-white">SONORA</span><span className="mt-0.5 block text-[8px] font-bold uppercase tracking-[.2em] muted">Music & Audio Academy</span></span>
-  </Link>;
-}
+  { href: '/', key: 'dashboard' as const, icon: LayoutDashboard },
+  { href: '/library', key: 'library' as const, icon: BookOpen },
+  { href: '/theory', key: 'theory' as const, icon: Piano },
+  { href: '/lab', key: 'lab' as const, icon: Sliders },
+  { href: '/daw', key: 'daw' as const, icon: MonitorSpeaker },
+  { href: '/tutor', key: 'tutor' as const, icon: Bot },
+  { href: '/admin', key: 'admin' as const, icon: Shield },
+  { href: '/account', key: 'account' as const, icon: UserCircle2 },
+];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { state, setLanguage, setTheme, online, user } = useSonora();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const lang = state.language;
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
-  useEffect(() => {
-    document.body.classList.remove('theme-sepia', 'theme-high-contrast');
-    if (state.theme !== 'studio') document.body.classList.add(`theme-${state.theme}`);
-    document.documentElement.lang = lang;
-  }, [state.theme, lang]);
+  const router = useRouter();
+  const { state, setLocale, online } = useSonora();
+  const locale = state.locale;
+  const [drawer, setDrawer] = useState(false);
+  const [query, setQuery] = useState('');
+  const [langOpen, setLangOpen] = useState(false);
 
-  const nav = <nav className="flex flex-col gap-1">
-    {NAV.map((item) => {
-      const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href.replace(/\/$/, ''));
-      const Icon = item.icon;
-      return <Link key={item.href} href={item.href} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition ${active ? 'border border-amber/25 bg-amber/10 text-gold' : 'border border-transparent muted hover:bg-white/[.04] hover:text-white'}`}>
-        <Icon size={17} strokeWidth={1.7} /><span>{t(lang, item.key)}</span>{active && <ChevronRight size={13} className="ml-auto" />}
-      </Link>;
-    })}
-  </nav>;
+  const isActive = (href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href);
 
-  return <div className="min-h-screen">
-    <header className="no-print sticky top-0 z-40 border-b border-line/80 bg-obsidian/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-[72px] max-w-[1500px] items-center gap-5 px-5 lg:px-8">
-        <button className="secondary-button !p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19} /></button>
-        <Logo />
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <div className={`hidden items-center gap-2 text-[11px] sm:flex ${online ? 'text-mint' : 'text-coral'}`}>{online ? <Wifi size={14} /> : <WifiOff size={14} />}{online ? t(lang, 'online') : t(lang, 'offline')}</div>
-          <label className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs">
-            <Globe2 size={14} className="text-amber" />
-            <select aria-label="Language" value={lang} onChange={(e) => setLanguage(e.target.value as typeof lang)} className="bg-transparent text-white outline-none">
-              {LANGUAGES.map((l) => <option key={l.code} value={l.code} className="bg-panel">{l.native}</option>)}
-            </select>
-          </label>
-          <Link href="/account/" className="secondary-button !px-3 !py-2"><span className="hidden sm:inline">{user ? user.email?.split('@')[0] : t(lang, 'login')}</span><span className="sm:hidden">Account</span></Link>
-        </div>
-      </div>
-    </header>
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      router.push(`/library/?q=${encodeURIComponent(query.trim())}`);
+      setDrawer(false);
+    }
+  };
 
-    <div className="mx-auto flex max-w-[1500px] gap-8 px-5 lg:px-8">
-      <aside className="no-print sticky top-[72px] hidden h-[calc(100vh-72px)] w-[218px] shrink-0 flex-col overflow-y-auto py-8 scrollbar-thin lg:flex">
-        <div className="mb-5 px-3 text-[10px] font-bold uppercase tracking-[.18em] muted">Learning ecosystem</div>
-        {nav}
-        <div className="mt-auto pt-8">
-          <div className="panel-flat p-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-gold"><AudioLines size={15} /> Study mode</div>
-            <p className="text-[11px] leading-5 muted">Read, listen, experiment. Your progress stays on this device until you sign in.</p>
-            <div className="mt-3 flex gap-2">
-              <button className="text-[10px] font-bold text-mint hover:text-white" onClick={() => setTheme(state.theme === 'studio' ? 'sepia' : 'studio')}>{state.theme === 'studio' ? 'Sepia' : 'Dark'}</button>
-              <span className="text-line">·</span>
-              <button className="text-[10px] font-bold text-mint hover:text-white" onClick={() => setTheme(state.theme === 'high-contrast' ? 'studio' : 'high-contrast')}>Contrast</button>
-            </div>
+  return (
+    <div className="min-h-screen lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-ink-700/70 bg-ink-900/80 px-4 py-6 lg:flex">
+        <Link href="/" className="mb-8 flex items-center gap-3 px-2">
+          <BrandMark size={40} />
+          <div>
+            <div className="text-lg font-black tracking-[0.22em] text-white">SONORA</div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-400/90">Music &amp; Audio Academy</div>
           </div>
+        </Link>
+
+        <nav aria-label="Primary" className="flex-1 space-y-1">
+          {NAV.map(({ href, key, icon: Icon }) => (
+            <Link key={href} href={href}
+              className={clsx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                isActive(href) ? 'bg-brass-400/12 text-brass-300 border border-brass-400/25' : 'text-slate-400 hover:bg-ink-800 hover:text-white border border-transparent')}>
+              <Icon className="h-4.5 w-4.5 shrink-0" size={18} />
+              <span>{t(UI.nav[key], locale)}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mt-6 rounded-xl border border-ink-700 bg-ink-850 p-3.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+            <Headphones size={14} className="text-brass-400" /> SONORA V1.0
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+            Textbook-first learning · Web Audio Lab · Offline PWA
+          </p>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 py-8 lg:py-10">{children}</main>
-    </div>
 
-    {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
-      <button className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />
-      <div className="absolute left-0 top-0 h-full w-[290px] overflow-y-auto border-r border-line bg-panel p-5 shadow-2xl">
-        <div className="mb-8 flex items-center justify-between"><Logo /><button className="secondary-button !p-2" onClick={() => setMobileOpen(false)} aria-label="Close"><X size={18} /></button></div>
-        {nav}
-        <div className="mt-8 border-t border-line pt-5"><div className="label">Reading theme</div><div className="flex gap-2"><button className="secondary-button" onClick={() => setTheme('studio')}>Studio</button><button className="secondary-button" onClick={() => setTheme('sepia')}>Sepia</button><button className="secondary-button" onClick={() => setTheme('high-contrast')}>Contrast</button></div></div>
+      {/* Main column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-ink-700/70 bg-ink-950/85 backdrop-blur-lg">
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
+            <button type="button" className="rounded-lg p-2 text-slate-300 hover:bg-ink-800 lg:hidden" aria-label="Open navigation" onClick={() => setDrawer(true)}>
+              <Menu size={20} />
+            </button>
+            <Link href="/" className="flex items-center gap-2 lg:hidden">
+              <BrandMark size={30} />
+              <span className="text-sm font-black tracking-[0.2em] text-white">SONORA</span>
+            </Link>
+
+            <form onSubmit={onSearch} className="relative ml-auto hidden max-w-sm flex-1 sm:block">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} className="input pl-9" placeholder={t(UI.common.search, locale)} aria-label={t(UI.common.search, locale)} />
+            </form>
+
+            <div className="ml-auto flex items-center gap-2 sm:ml-0">
+              <span className={clsx('hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium sm:inline-flex',
+                online ? 'border-signal-400/25 bg-signal-400/10 text-signal-300' : 'border-coral/30 bg-coral/10 text-coral')}>
+                {online ? <Wifi size={12} /> : <WifiOff size={12} />}
+                {online ? t(UI.common.online, locale) : 'Offline'}
+              </span>
+
+              <div className="relative">
+                <button type="button" onClick={() => setLangOpen((v) => !v)} className="btn-ghost !px-2.5 !py-2" aria-label="Select language">
+                  <Globe size={15} className="text-brass-400" />
+                  <span className="text-xs font-bold">{LOCALES.find((l) => l.code === locale)?.short}</span>
+                </button>
+                {langOpen && (
+                  <div className="absolute right-0 mt-2 w-36 overflow-hidden rounded-xl border border-ink-700 bg-ink-850 shadow-panel">
+                    {LOCALES.map((l) => (
+                      <button key={l.code} type="button" onClick={() => { setLocale(l.code as Locale); setLangOpen(false); }}
+                        className={clsx('block w-full px-3.5 py-2.5 text-left text-sm hover:bg-ink-800', locale === l.code ? 'text-brass-300' : 'text-slate-300')}>
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-10">
+          {children}
+        </main>
+
+        <footer className="hidden border-t border-ink-700/60 px-6 py-4 text-xs text-slate-500 lg:block">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+            <span>SONORA · {t(UI.tagline, locale)}</span>
+            <span>Brand is a configurable project name · trademark &amp; domain clearance pending</span>
+          </div>
+        </footer>
       </div>
-    </div>}
-  </div>;
+
+      {/* Mobile bottom navigation */}
+      <nav aria-label="Mobile navigation" className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-ink-700 bg-ink-900/95 backdrop-blur-lg lg:hidden">
+        {[NAV[0], NAV[1], NAV[2], NAV[3], NAV[4]].map(({ href, key, icon: Icon }) => (
+          <Link key={href} href={href} className={clsx('flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium', isActive(href) ? 'text-brass-300' : 'text-slate-500')}>
+            <Icon size={19} />
+            <span className="truncate max-w-[70px]">{t(UI.nav[key], locale).split(' ')[0]}</span>
+          </Link>
+        ))}
+      </nav>
+
+      {/* Mobile drawer */}
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/70" onClick={() => setDrawer(false)} />
+          <div className="absolute left-0 top-0 bottom-0 w-72 border-r border-ink-700 bg-ink-900 p-5">
+            <div className="mb-6 flex items-center justify-between">
+              <div className="flex items-center gap-2.5"><BrandMark size={34} /><span className="font-black tracking-[0.2em] text-white">SONORA</span></div>
+              <button type="button" onClick={() => setDrawer(false)} aria-label="Close navigation" className="p-2 text-slate-400"><X size={20} /></button>
+            </div>
+            <form onSubmit={onSearch} className="mb-4">
+              <input value={query} onChange={(e) => setQuery(e.target.value)} className="input" placeholder={t(UI.common.search, locale)} />
+            </form>
+            <nav className="space-y-1">
+              {NAV.map(({ href, key, icon: Icon }) => (
+                <Link key={href} href={href} onClick={() => setDrawer(false)}
+                  className={clsx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium', isActive(href) ? 'bg-brass-400/12 text-brass-300' : 'text-slate-400 hover:bg-ink-800')}>
+                  <Icon size={18} /> {t(UI.nav[key], locale)}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

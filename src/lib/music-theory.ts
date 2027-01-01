@@ -1,143 +1,203 @@
-/**
- * SONORA Music Theory Engine — pure, deterministic, dependency-free.
- * MIDI note 60 = C4 = 261.625565 Hz (A4 = 69 = 440 Hz).
- */
+// Deterministic music theory engine — SONORA
+export const NOTE_NAMES_SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'] as const;
+export const NOTE_NAMES_FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'] as const;
 
-export const NOTE_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
-export const NOTE_NAMES_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
+export const SEMITONE_TO_NAME: Record<number, string> = {
+  0: 'C', 1: 'C♯/D♭', 2: 'D', 3: 'D♯/E♭', 4: 'E', 5: 'F',
+  6: 'F♯/G♭', 7: 'G', 8: 'G♯/A♭', 9: 'A', 10: 'A♯/B♭', 11: 'B',
+};
 
-export const SCALES = {
-  major: [0, 2, 4, 5, 7, 9, 11],
-  naturalMinor: [0, 2, 3, 5, 7, 8, 10],
-  harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
-  melodicMinor: [0, 2, 3, 5, 7, 9, 11],
-  dorian: [0, 2, 3, 5, 7, 9, 10],
-  phrygian: [0, 1, 3, 5, 7, 8, 10],
-  lydian: [0, 2, 4, 6, 7, 9, 11],
-  mixolydian: [0, 2, 4, 5, 7, 9, 10],
-  aeolian: [0, 2, 3, 5, 7, 8, 10],
-  locrian: [0, 1, 3, 5, 6, 8, 10],
-  majorPentatonic: [0, 2, 4, 7, 9],
-  minorPentatonic: [0, 3, 5, 7, 10],
-  chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  wholeTone: [0, 2, 4, 6, 8, 10],
-} as const;
+export const INTERVAL_NAMES: Record<number, string> = {
+  0: 'Unison (P1)', 1: 'Minor 2nd (m2)', 2: 'Major 2nd (M2)', 3: 'Minor 3rd (m3)',
+  4: 'Major 3rd (M3)', 5: 'Perfect 4th (P4)', 6: 'Tritone (A4/d5)', 7: 'Perfect 5th (P5)',
+  8: 'Minor 6th (m6)', 9: 'Major 6th (M6)', 10: 'Minor 7th (m7)', 11: 'Major 7th (M7)',
+  12: 'Octave (P8)',
+};
 
-export type ScaleName = keyof typeof SCALES;
+export const SCALES: Record<string, { name: string; steps: number[]; description: string }> = {
+  major: { name: 'Major (Ionian)', steps: [2, 2, 1, 2, 2, 2, 1], description: 'Bright, stable diatonic scale' },
+  naturalMinor: { name: 'Natural Minor (Aeolian)', steps: [2, 1, 2, 2, 1, 2, 2], description: 'Relative minor of major' },
+  harmonicMinor: { name: 'Harmonic Minor', steps: [2, 1, 2, 2, 1, 3, 1], description: 'Raised 7th for dominant V' },
+  melodicMinor: { name: 'Melodic Minor (ascending)', steps: [2, 1, 2, 2, 2, 2, 1], description: 'Raised 6th and 7th ascending' },
+  dorian: { name: 'Dorian', steps: [2, 1, 2, 2, 2, 1, 2], description: 'Minor with natural 6th' },
+  phrygian: { name: 'Phrygian', steps: [1, 2, 2, 2, 1, 2, 2], description: 'Minor with flat 2nd' },
+  lydian: { name: 'Lydian', steps: [2, 2, 2, 1, 2, 2, 1], description: 'Major with sharp 4th' },
+  mixolydian: { name: 'Mixolydian', steps: [2, 2, 1, 2, 2, 1, 2], description: 'Major with flat 7th' },
+  locrian: { name: 'Locrian', steps: [1, 2, 2, 1, 2, 2, 2], description: 'Diminished fifth' },
+  pentatonicMajor: { name: 'Major Pentatonic', steps: [2, 2, 3, 2, 3], description: 'Five-note melodic scale' },
+  pentatonicMinor: { name: 'Minor Pentatonic', steps: [3, 2, 2, 3, 2], description: 'Blues/rock foundation' },
+  blues: { name: 'Blues Hexatonic', steps: [3, 2, 1, 1, 3, 2], description: 'Minor pentatonic + blue note' },
+  chromatic: { name: 'Chromatic', steps: Array(12).fill(1), description: 'All twelve semitones' },
+};
 
-export const CHORD_INTERVALS = {
-  major: [0, 4, 7],
-  minor: [0, 3, 7],
-  diminished: [0, 3, 6],
-  augmented: [0, 4, 8],
-  sus2: [0, 2, 7],
-  sus4: [0, 5, 7],
-  major7: [0, 4, 7, 11],
-  minor7: [0, 3, 7, 10],
-  dominant7: [0, 4, 7, 10],
-  diminished7: [0, 3, 6, 9],
-  halfDiminished7: [0, 3, 6, 10],
-  major9: [0, 4, 7, 11, 14],
-  minor9: [0, 3, 7, 10, 14],
-} as const;
+export const CHORD_QUALITIES: Record<string, { intervals: number[]; symbol: string; name: string }> = {
+  maj: { intervals: [0, 4, 7], symbol: '', name: 'Major triad' },
+  min: { intervals: [0, 3, 7], symbol: 'm', name: 'Minor triad' },
+  dim: { intervals: [0, 3, 6], symbol: 'dim', name: 'Diminished triad' },
+  aug: { intervals: [0, 4, 8], symbol: 'aug', name: 'Augmented triad' },
+  maj7: { intervals: [0, 4, 7, 11], symbol: 'maj7', name: 'Major seventh' },
+  min7: { intervals: [0, 3, 7, 10], symbol: 'm7', name: 'Minor seventh' },
+  dom7: { intervals: [0, 4, 7, 10], symbol: '7', name: 'Dominant seventh' },
+  dim7: { intervals: [0, 3, 6, 9], symbol: 'dim7', name: 'Diminished seventh' },
+  m7b5: { intervals: [0, 3, 6, 10], symbol: 'm7♭5', name: 'Half-diminished seventh' },
+  sus2: { intervals: [0, 2, 7], symbol: 'sus2', name: 'Suspended second' },
+  sus4: { intervals: [0, 5, 7], symbol: 'sus4', name: 'Suspended fourth' },
+};
 
-export type ChordQuality = keyof typeof CHORD_INTERVALS;
+export const CHORD_PROGRESSIONS: { name: string; roman: string; quality: string; rootOffset: number }[][] = [
+  [
+    { name: 'I', roman: 'I', quality: 'maj', rootOffset: 0 },
+    { name: 'V', roman: 'V', quality: 'maj', rootOffset: 7 },
+    { name: 'vi', roman: 'vi', quality: 'min', rootOffset: 9 },
+    { name: 'IV', roman: 'IV', quality: 'maj', rootOffset: 5 },
+  ],
+  [
+    { name: 'ii7', roman: 'ii7', quality: 'min7', rootOffset: 2 },
+    { name: 'V7', roman: 'V7', quality: 'dom7', rootOffset: 7 },
+    { name: 'Imaj7', roman: 'Imaj7', quality: 'maj7', rootOffset: 0 },
+    { name: 'vi7', roman: 'vi7', quality: 'min7', rootOffset: 9 },
+  ],
+  [
+    { name: 'i', roman: 'i', quality: 'min', rootOffset: 0 },
+    { name: '♭VI', roman: '♭VI', quality: 'maj', rootOffset: 8 },
+    { name: '♭III', roman: '♭III', quality: 'maj', rootOffset: 3 },
+    { name: '♭VII', roman: '♭VII', quality: 'maj', rootOffset: 10 },
+  ],
+];
 
-export const INTERVAL_NAMES = [
-  'Unison', 'Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th',
-  'Tritone', 'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave',
-] as const;
-
-export const CIRCLE_OF_FIFTHS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#', 'F'] as const;
-
-export function noteToMidi(note: string): number {
-  const match = /^([A-Ga-g])([#b]?)(-?\d+)$/.exec(note.trim());
-  if (!match) throw new Error(`Invalid note name: ${note}`);
-  const letter = match[1].toUpperCase();
-  const accidental = match[2];
-  const octave = parseInt(match[3], 10);
-  const base: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const offset = accidental === '#' ? 1 : accidental === 'b' ? -1 : 0;
-  return (octave + 1) * 12 + base[letter] + offset;
-}
+export const CIRCLE_OF_FIFTHS = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯', 'G♯', 'D♯', 'A♯', 'F'];
 
 export function midiToFreq(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
 export function freqToMidi(freq: number): number {
-  if (freq <= 0) throw new Error('Frequency must be positive');
   return 69 + 12 * Math.log2(freq / 440);
 }
 
 export function noteName(midi: number, useFlats = false): string {
   const pc = ((Math.round(midi) % 12) + 12) % 12;
   const octave = Math.floor(Math.round(midi) / 12) - 1;
-  return (useFlats ? NOTE_NAMES_FLAT[pc] : NOTE_NAMES_SHARP[pc]) + octave;
+  return `${(useFlats ? NOTE_NAMES_FLAT : NOTE_NAMES_SHARP)[pc]}${octave}`;
 }
 
-export function pitchClass(note: string): number {
-  return ((noteToMidi(note + (/\d$/.test(note) ? '' : '4')) % 12) + 12) % 12;
+export function parseNote(name: string): number | null {
+  const match = /^([A-Ga-g])([#♯b♭]?)(-?\d+)$/.exec(name.trim());
+  if (!match) return null;
+  const base: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  let semitone = base[match[1].toUpperCase()];
+  if (match[2] === '#' || match[2] === '♯') semitone += 1;
+  if (match[2] === 'b' || match[2] === '♭') semitone -= 1;
+  return (parseInt(match[3], 10) + 1) * 12 + semitone;
 }
 
-export function buildScale(root: string, scale: ScaleName): number[] {
-  const rootPc = pitchClass(root);
-  const intervals = SCALES[scale];
-  const midiRoot = 48 + rootPc; // C3..B3 base
-  return intervals.map((i) => midiRoot + i);
+export function intervalName(semitones: number): string {
+  const abs = Math.abs(semitones);
+  if (abs > 12) return `${Math.floor(abs / 12)} octaves + ${intervalName(abs % 12)}`;
+  return INTERVAL_NAMES[abs] ?? `${abs} semitones`;
 }
 
-export function buildChord(root: string, quality: ChordQuality): number[] {
-  const rootPc = pitchClass(root);
-  const midiRoot = 60 + rootPc;
-  return CHORD_INTERVALS[quality].map((i) => midiRoot + i);
+export function getScaleNotes(rootMidi: number, scaleKey: string, octaves = 2): number[] {
+  const steps = SCALES[scaleKey]?.steps;
+  if (!steps) return [];
+  const notes: number[] = [];
+  let current = rootMidi;
+  for (let o = 0; o < octaves; o++) {
+    for (const step of steps) {
+      notes.push(current);
+      current += step;
+    }
+  }
+  notes.push(current);
+  return notes;
 }
 
-export function chordSymbol(root: string, quality: ChordQuality): string {
-  const suffix: Record<ChordQuality, string> = {
-    major: '', minor: 'm', diminished: 'dim', augmented: 'aug',
-    sus2: 'sus2', sus4: 'sus4', major7: 'maj7', minor7: 'm7',
-    dominant7: '7', diminished7: 'dim7', halfDiminished7: 'm7b5',
-    major9: 'maj9', minor9: 'm9',
+export function getChordNotes(rootMidi: number, quality: string): number[] {
+  const q = CHORD_QUALITIES[quality];
+  if (!q) return [];
+  return q.intervals.map((i) => rootMidi + i);
+}
+
+export function chordSymbol(rootMidi: number, quality: string, useFlats = false): string {
+  const q = CHORD_QUALITIES[quality];
+  if (!q) return '';
+  return `${noteName(rootMidi, useFlats)}${q.symbol}`;
+}
+
+export function buildProgression(rootMidi: number, progressionIndex = 0): { symbol: string; notes: number[] }[] {
+  const prog = CHORD_PROGRESSIONS[progressionIndex % CHORD_PROGRESSIONS.length];
+  return prog.map((step) => {
+    const r = rootMidi + step.rootOffset;
+    return { symbol: chordSymbol(r, step.quality), notes: getChordNotes(r, step.quality) };
+  });
+}
+
+export interface MidiEvent {
+  midi: number;
+  startTick: number;
+  durationTick: number;
+  velocity?: number;
+}
+
+/** Minimal Standard MIDI File (format 0) encoder with tempo meta event. */
+export function encodeMidi(events: MidiEvent[], tempoBpm = 120): Uint8Array {
+  const ticksPerQuarter = 480;
+  const microPerQuarter = Math.round(60_000_000 / tempoBpm);
+  const bytes: number[] = [];
+  const u16 = (v: number) => bytes.push((v >> 8) & 0xff, v & 0xff);
+  const u32 = (v: number) => bytes.push((v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff);
+  const vlq = (v: number) => {
+    let buffer = v & 0x7f;
+    while ((v >>= 7) > 0) buffer = (buffer << 8) | ((v & 0x7f) | 0x80);
+    while (true) {
+      bytes.push(buffer & 0xff);
+      if (buffer & 0x80) buffer >>= 8;
+      else break;
+    }
   };
-  return `${root}${suffix[quality]}`;
-}
 
-export function intervalBetween(midiA: number, midiB: number): { semitones: number; name: string } {
-  const distance = Math.abs(midiB - midiA);
-  const semitones = distance % 12;
-  const name = distance > 0 && semitones === 0 ? 'Octave' : INTERVAL_NAMES[semitones];
-  return { semitones, name };
-}
+  // Header chunk
+  bytes.push(0x4d, 0x54, 0x68, 0x64); // MThd
+  u32(6);
+  u16(0); // format 0
+  u16(1); // one track
+  u16(ticksPerQuarter);
 
-export function transpose(midi: number, semitones: number): number {
-  return midi + semitones;
-}
-
-/** Generate a minimal Standard MIDI File (format 0, 1 track) with note events. */
-export function generateMidiFile(notes: { midi: number; startTicks: number; durationTicks: number; velocity?: number }[], ticksPerQuarter = 480): Uint8Array {
-  const events: { tick: number; data: number[] }[] = [];
-  for (const n of notes) {
-    const velocity = Math.max(1, Math.min(127, n.velocity ?? 96));
-    events.push({ tick: Math.max(0, n.startTicks), data: [0x90, n.midi & 0x7f, velocity] });
-    events.push({ tick: Math.max(0, n.startTicks + n.durationTicks), data: [0x80, n.midi & 0x7f, 0] });
-  }
-  events.sort((a, b) => a.tick - b.tick);
   const track: number[] = [];
-  let last = 0;
-  for (const e of events) {
-    let delta = e.tick - last;
-    last = e.tick;
-    const varlen: number[] = [];
-    do { varlen.unshift(delta & 0x7f); delta >>= 7; } while (delta > 0);
-    track.push(...varlen, ...e.data);
+  const tvlq = (v: number) => {
+    let buffer = v & 0x7f;
+    while ((v >>= 7) > 0) buffer = (buffer << 8) | ((v & 0x7f) | 0x80);
+    while (true) {
+      track.push(buffer & 0xff);
+      if (buffer & 0x80) buffer >>= 8;
+      else break;
+    }
+  };
+  // Tempo meta event at tick 0
+  tvlq(0);
+  track.push(0xff, 0x51, 0x03,
+    (microPerQuarter >> 16) & 0xff, (microPerQuarter >> 8) & 0xff, microPerQuarter & 0xff);
+
+  type Timed = { tick: number; order: number; data: number[] };
+  const list: Timed[] = [];
+  events.forEach((e, idx) => {
+    const vel = Math.max(1, Math.min(127, e.velocity ?? 96));
+    list.push({ tick: e.startTick, order: 0, data: [0x90, e.midi & 0x7f, vel] });
+    list.push({ tick: e.startTick + e.durationTick, order: 1, data: [0x80, e.midi & 0x7f, 0] });
+    void idx;
+  });
+  list.sort((a, b) => a.tick - b.tick || a.order - b.order);
+  let prev = 0;
+  for (const item of list) {
+    tvlq(item.tick - prev);
+    track.push(...item.data);
+    prev = item.tick;
   }
-  track.push(0x00, 0xff, 0x2f, 0x00); // End of track
-  const len = track.length;
-  const u32 = (v: number) => [(v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff];
-  const u16 = (v: number) => [(v >>> 8) & 0xff, v & 0xff];
-  return new Uint8Array([
-    0x4d, 0x54, 0x68, 0x64, ...u32(6), ...u16(0), ...u16(1), ...u16(ticksPerQuarter),
-    0x4d, 0x54, 0x72, 0x6b, ...u32(len), ...track,
-  ]);
+  tvlq(0);
+  track.push(0xff, 0x2f, 0x00); // End of track
+
+  bytes.push(0x4d, 0x54, 0x72, 0x6b); // MTrk
+  u32(track.length);
+  bytes.push(...track);
+  return new Uint8Array(bytes);
 }

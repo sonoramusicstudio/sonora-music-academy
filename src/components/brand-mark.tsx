@@ -1,4 +1,15 @@
-import React from 'react';
-export function BrandMark({ className = '' }: { className?: string }) {
-  return <svg viewBox="0 0 64 64" className={className} aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="16" fill="#101218" stroke="#E8A84B" strokeOpacity=".55"/><path d="M14 37v-10m8 18V19m8 32V13m8 38V21m8 16V27" stroke="#F4C97A" strokeWidth="3" strokeLinecap="round"/><circle cx="51" cy="13" r="3" fill="#5CC8A0"/></svg>;
+'use client';
+
+export function BrandMark({ size = 36 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-label="SONORA logo" role="img">
+      <rect x="1" y="1" width="46" height="46" rx="13" fill="#10131B" stroke="#E8B85C" strokeOpacity="0.45" />
+      <circle cx="24" cy="24" r="15" stroke="#E8B85C" strokeOpacity="0.25" strokeWidth="1.2" />
+      {[8, 13, 18, 23, 28, 33, 38].map((x, i) => {
+        const heights = [7, 14, 21, 27, 19, 12, 7];
+        const h = heights[i];
+        return <rect key={x} x={x} y={24 - h / 2} width="2.6" height={h} rx="1.3" fill={i === 3 ? '#4FE0C0' : '#E8B85C'} />;
+      })}
+    </svg>
+  );
 }

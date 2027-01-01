@@ -4,11 +4,11 @@ out/
 .env
 .env.local
 .env.*.local
-*.tsbuildinfo
 coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
 android/.gradle/
 android/build/
-.DS_Store
-test-results/
-playwright-report/
-*.log
+android/app/build/
+android/local.properties

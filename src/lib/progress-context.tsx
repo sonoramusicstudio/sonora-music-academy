@@ -1,105 +1,140 @@
 'use client';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { Language, LocalState, Theme } from './types';
-import type { User } from '@supabase/supabase-js';
+
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { Locale, ReadingTheme } from './types';
 import {
-  addHighlight, addNote, defaultState, enqueueSync, exportState, loadState,
-  recordQuizScore, removeNote, saveState, setProgress, toggleBookmark, toggleOfflineDownload,
+  addNote as sAddNote, addTutorMessage as sAddTutor, clearTutorHistory as sClearTutor,
+  defaultState, loadState, markChapterProgress,
+  recordQuizScore as sRecordQuiz, removeNote as sRemoveNote, saveState,
+  toggleBookmark as sToggleBookmark, toggleOfflineChapter as sToggleOffline,
+  type SonoraState,
 } from './storage';
-import { getCurrentUser, pullProgress, upsertProgress } from './supabase';
+import { getCurrentUser, getUserRole, pullProgressFromCloud, pushProgressToCloud, supabase } from './supabase';
 
 interface SonoraContextValue {
-  state: LocalState;
-  user: User | null;
-  online: boolean;
+  state: SonoraState;
   ready: boolean;
-  setLanguage: (l: Language) => void;
-  setTheme: (t: Theme) => void;
-  setFontSize: (n: number) => void;
-  updateProgress: (chapterSlug: string, percent: number) => void;
-  toggleBookmark: (chapterSlug: string, sectionId: string) => void;
-  addNote: (chapterSlug: string, sectionId: string, content: string) => void;
-  deleteNote: (id: string) => void;
-  highlightSection: (chapterSlug: string, sectionId: string) => void;
-  toggleDownload: (chapterSlug: string) => void;
-  recordQuiz: (chapterSlug: string, score: number) => void;
-  refreshUser: () => Promise<void>;
-  exportBackup: () => string;
+  online: boolean;
+  userEmail: string | null;
+  role: 'student' | 'instructor' | 'admin';
+  setLocale: (locale: Locale) => void;
+  setTheme: (theme: ReadingTheme) => void;
+  setFontScale: (scale: number) => void;
+  setPracticeGoal: (minutes: number) => void;
+  visitChapter: (slug: string) => void;
+  completeSection: (slug: string, sectionKey: string, allSections: string[]) => void;
+  toggleBookmark: (slug: string, sectionKey: string, label?: string) => void;
+  addNote: (slug: string, sectionKey: string, content: string, highlight?: string) => void;
+  removeNote: (id: string) => void;
+  recordQuizScore: (slug: string, score: number, total: number) => void;
+  toggleOffline: (slug: string) => void;
+  addTutorMessage: (message: { id: string; role: 'user' | 'assistant'; content: string; citations: string[] }) => void;
+  clearTutor: () => void;
+  refreshAuth: () => Promise<void>;
+  syncNow: () => Promise<void>;
 }
 
 const SonoraContext = createContext<SonoraContextValue | null>(null);
 
 export function SonoraProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<LocalState>(defaultState());
-  const [user, setUser] = useState<User | null>(null);
-  const [online, setOnline] = useState(true);
+  const [state, setState] = useState<SonoraState>(defaultState());
   const [ready, setReady] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [role, setRole] = useState<'student' | 'instructor' | 'admin'>('student');
 
-  useEffect(() => {
-    setState(loadState());
-    setOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
-    setReady(true);
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
-  }, []);
-
-  const refreshUser = useCallback(async () => {
-    const u = await getCurrentUser();
-    setUser(u);
-    if (u) {
-      const cloud = await pullProgress();
-      if (cloud) {
-        setState((prev) => {
-          const progress = { ...prev.progress };
-          for (const [slug, rec] of Object.entries(cloud)) {
-            const local = progress[slug];
-            // Conflict rule: newer local progress wins; otherwise take cloud.
-            if (!local || new Date(rec.updatedAt || 0).getTime() >= new Date(local.updatedAt).getTime()) {
-              progress[slug] = { ...rec, updatedAt: new Date().toISOString() };
-            }
-          }
-          return { ...prev, progress };
-        });
-      }
-    }
-  }, []);
-
-  useEffect(() => { void refreshUser(); }, [refreshUser]);
-
-  const commit = useCallback((updater: (s: LocalState) => LocalState) => {
+  const update = useCallback((fn: (prev: SonoraState) => SonoraState) => {
     setState((prev) => {
-      const next = updater(prev);
+      const next = fn(prev);
       saveState(next);
       return next;
     });
   }, []);
 
-  const updateProgress = useCallback((slug: string, percent: number) => {
-    commit((s) => enqueueSync(setProgress(s, slug, percent), 'progress', { slug, percent }));
-    void upsertProgress(slug, percent, percent >= 100);
-  }, [commit]);
+  const refreshAuth = useCallback(async () => {
+    try {
+      const user = await getCurrentUser();
+      setUserEmail(user?.email ?? null);
+      setRole(user ? await getUserRole(user.id) : 'student');
+    } catch {
+      setUserEmail(null);
+      setRole('student');
+    }
+  }, []);
 
-  const value = useMemo<SonoraContextValue>(() => ({
-    state, user, online, ready,
-    setLanguage: (language) => commit((s) => ({ ...s, language })),
-    setTheme: (theme) => commit((s) => ({ ...s, theme })),
-    setFontSize: (fontSize) => commit((s) => ({ ...s, fontSize })),
-    updateProgress,
-    toggleBookmark: (slug, sectionId) => commit((s) => toggleBookmark(s, slug, sectionId)),
-    addNote: (slug, sectionId, content) => commit((s) => addNote(s, slug, sectionId, content)),
-    deleteNote: (id) => commit((s) => removeNote(s, id)),
-    highlightSection: (slug, sectionId) => commit((s) => addHighlight(s, slug, sectionId)),
-    toggleDownload: (slug) => commit((s) => toggleOfflineDownload(s, slug)),
-    recordQuiz: (slug, score) => commit((s) => recordQuizScore(s, slug, score)),
-    refreshUser,
-    exportBackup: () => exportState(state),
-  }), [state, user, online, ready, commit, updateProgress, refreshUser]);
+  const syncNow = useCallback(async () => {
+    try {
+      const user = await getCurrentUser();
+      if (!user || !supabase) return;
+      const cloud = await pullProgressFromCloud(user.id);
+      setState((prev) => {
+        const merged = { ...prev.progress };
+        for (const row of cloud) {
+          const local = merged[row.slug];
+          const localTime = local ? Date.parse(local.updatedAt) : 0;
+          // Conflict policy: newer record wins; ties prefer cloud.
+          if (!local || localTime === 0) {
+            merged[row.slug] = { chapterSlug: row.slug, percent: row.percent, completedSections: row.completedSections, lastSection: row.lastSection, status: row.status, updatedAt: new Date().toISOString() };
+          }
+        }
+        const next = { ...prev, progress: merged };
+        saveState(next);
+        return next;
+      });
+      // Push local-only or newer local changes
+      for (const [slug, rec] of Object.entries(state.progress)) {
+        if (!cloud.some((c) => c.slug === slug)) {
+          await pushProgressToCloud(user.id, slug, rec);
+        }
+      }
+    } catch { /* offline or auth expired */ }
+  }, [state.progress]);
+
+  useEffect(() => {
+    setState(loadState());
+    setReady(true);
+    setOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+    const onOnline = () => { setOnline(true); void syncNow(); };
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    void refreshAuth();
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const user = getCurrentUser();
+    void user.then((u) => {
+      if (u) {
+        const latest = state.progress[Object.keys(state.progress).pop() ?? ''];
+        if (latest) void pushProgressToCloud(u.id, latest.chapterSlug, latest);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.progress, ready]);
+
+  const value: SonoraContextValue = {
+    state, ready, online, userEmail, role,
+    setLocale: (locale) => update((s) => ({ ...s, locale })),
+    setTheme: (theme) => update((s) => ({ ...s, theme })),
+    setFontScale: (fontScale) => update((s) => ({ ...s, fontScale })),
+    setPracticeGoal: (practiceGoalMinutes) => update((s) => ({ ...s, practiceGoalMinutes })),
+    visitChapter: (slug) => update((s) => ({ ...s, lastVisited: [slug, ...s.lastVisited.filter((x) => x !== slug)].slice(0, 8) })),
+    completeSection: (slug, sectionKey, allSections) => update((s) => markChapterProgress(s, slug, sectionKey, allSections)),
+    toggleBookmark: (slug, sectionKey, label) => update((s) => sToggleBookmark(s, slug, sectionKey, label)),
+    addNote: (slug, sectionKey, content, highlight) => update((s) => sAddNote(s, slug, sectionKey, content, highlight)),
+    removeNote: (id) => update((s) => sRemoveNote(s, id)),
+    recordQuizScore: (slug, score, total) => update((s) => sRecordQuiz(s, slug, score, total)),
+    toggleOffline: (slug) => update((s) => sToggleOffline(s, slug)),
+    addTutorMessage: (message) => update((s) => sAddTutor(s, message)),
+    clearTutor: () => update((s) => sClearTutor(s)),
+    refreshAuth, syncNow,
+  };
 
   return <SonoraContext.Provider value={value}>{children}</SonoraContext.Provider>;
 }

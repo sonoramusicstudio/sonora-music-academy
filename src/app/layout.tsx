@@ -4,21 +4,30 @@ import { SonoraProvider } from '@/lib/progress-context';
 import { AppShell } from '@/components/app-shell';
 
 export const metadata: Metadata = {
-  title: { default: 'SONORA — Music & Audio Engineering Academy', template: '%s · SONORA' },
-  description: 'Understand Sound. Create Music. Engineer Excellence. A textbook-based music theory and audio engineering academy.',
+  title: 'SONORA — Music & Audio Engineering Academy',
+  description: 'Understand Sound. Create Music. Engineer Excellence. Textbook-first music theory, audio engineering lab and multilingual academy.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: { icon: '/icon.svg', apple: '/icon-192.png' },
 };
 
-export const viewport: Viewport = { themeColor: '#08090C', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: '#07080C',
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="studio-bg">
+      <body>
         <SonoraProvider>
           <AppShell>{children}</AppShell>
         </SonoraProvider>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }); }`,
+          }}
+        />
       </body>
     </html>
   );

@@ -1,2 +1,7 @@
 import { TheoryStudio } from '@/components/theory-studio';
-export default function TheoryPage() { return <TheoryStudio />; }
+
+export const metadata = { title: 'Music Theory Studio — SONORA' };
+
+export default function TheoryPage() {
+  return <TheoryStudio />;
+}

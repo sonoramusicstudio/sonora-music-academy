@@ -1,93 +1,95 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
-import { LESSON_IDS } from './content/ids';
 
-// Public publishable key (RLS-protected). Service-role keys are NEVER used client-side.
-export const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://kjjdzpgjdxsxjoyspgiw.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  'sb_publishable_5ti9L7nOw-L4wqSPcE78jg_fC5XK98J';
+// Publishable credentials are designed for client bundles; never place a service-role key here.
+const FALLBACK_URL = 'https://rdswljialmvwdfkwucvw.supabase.co';
+const FALLBACK_PUBLISHABLE_KEY = 'sb_publishable_GT8N3_qYnIB5xb1Mzlcv5w_n0hV51Ne';
 
-let client: SupabaseClient | null = null;
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || FALLBACK_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || FALLBACK_PUBLISHABLE_KEY;
 
-export function getSupabase(): SupabaseClient | null {
-  if (typeof window === 'undefined' || !SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
-  if (!client) {
-    client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-    });
-  }
-  return client;
-}
+export const supabase: SupabaseClient | null = url && key ? createClient(url, key, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+  },
+}) : null;
 
-export async function getCurrentUser(): Promise<User | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data } = await sb.auth.getUser();
+export type AuthUser = User;
+
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getUser();
   return data.user ?? null;
 }
 
-export async function signUpWithEmail(email: string, password: string, displayName?: string) {
-  const sb = getSupabase();
-  if (!sb) throw new Error('Supabase client unavailable');
-  return sb.auth.signUp({ email, password, options: { data: { display_name: displayName } } });
+export async function signUp(email: string, password: string, displayName: string, locale: string) {
+  if (!supabase) throw new Error('Supabase client is not configured.');
+  return supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: displayName, display_name: displayName, locale } },
+  });
 }
 
-export async function signInWithEmail(email: string, password: string) {
-  const sb = getSupabase();
-  if (!sb) throw new Error('Supabase client unavailable');
-  return sb.auth.signInWithPassword({ email, password });
+export async function signIn(email: string, password: string) {
+  if (!supabase) throw new Error('Supabase client is not configured.');
+  return supabase.auth.signInWithPassword({ email, password });
 }
 
 export async function signOut() {
-  const sb = getSupabase();
-  if (sb) await sb.auth.signOut();
+  if (!supabase) return;
+  await supabase.auth.signOut();
 }
 
-export async function upsertProgress(chapterSlug: string, percent: number, completed: boolean): Promise<boolean> {
-  const sb = getSupabase();
-  if (!sb) return false;
-  const { data: { user } } = await sb.auth.getUser();
-  const lessonId = LESSON_IDS[chapterSlug];
-  if (!user || !lessonId) return false;
-  const { error } = await sb.from('learning_progress').upsert(
-    {
-      user_id: user.id,
-      lesson_id: lessonId,
-      percent: Math.min(100, Math.max(0, Math.round(percent))),
-      completed,
-      completed_at: completed ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'user_id,lesson_id' },
-  );
-  return !error;
+export async function getUserRole(userId: string): Promise<'student' | 'instructor' | 'admin'> {
+  if (!supabase) return 'student';
+  const { data } = await supabase.from('user_roles').select('role').eq('user_id', userId);
+  const roles = (data ?? []).map((r) => r.role);
+  if (roles.includes('admin')) return 'admin';
+  if (roles.includes('instructor')) return 'instructor';
+  return 'student';
 }
 
-export async function pullProgress(): Promise<Record<string, { percent: number; completed: boolean; updatedAt?: string }> | null> {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
-  const { data, error } = await sb.from('learning_progress').select('lesson_id,percent,completed,updated_at');
-  if (error || !data) return null;
-  const reverse = Object.fromEntries(Object.entries(LESSON_IDS).map(([slug, id]) => [id, slug]));
-  const out: Record<string, { percent: number; completed: boolean; updatedAt?: string }> = {};
-  for (const row of data) {
-    const slug = reverse[row.lesson_id];
-    if (slug) out[slug] = { percent: row.percent, completed: row.completed, updatedAt: row.updated_at ?? undefined };
-  }
-  return out;
+export async function pushProgressToCloud(
+  userId: string,
+  chapterSlug: string,
+  record: { percent: number; status: string; lastSection: string; completedSections: string[] },
+) {
+  if (!supabase) return;
+  const { data: chapter } = await supabase.from('textbook_chapters').select('id').eq('slug', chapterSlug).maybeSingle();
+  if (!chapter?.id) return;
+  await supabase.from('learning_progress').upsert({
+    user_id: userId,
+    chapter_id: chapter.id,
+    percent: record.percent,
+    status: record.status,
+    last_section: record.lastSection,
+    completed_sections: record.completedSections,
+  }, { onConflict: 'user_id,chapter_id' });
 }
 
-export async function upsertNote(chapterSlug: string, sectionId: string, content: string) {
-  const sb = getSupabase();
-  if (!sb) return false;
-  const { data: { user } } = await sb.auth.getUser();
-  const lessonId = LESSON_IDS[chapterSlug];
-  if (!user || !lessonId) return false;
-  const { error } = await sb.from('user_notes').insert({
-    user_id: user.id, lesson_id: lessonId, section_id: sectionId, content,
+export async function pullProgressFromCloud(userId: string) {
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from('learning_progress')
+    .select('percent, status, last_section, completed_sections, textbook_chapters(slug)')
+    .eq('user_id', userId);
+  return (data ?? []).map((row) => ({
+    slug: (row.textbook_chapters as unknown as { slug?: string } | null)?.slug ?? '',
+    percent: Number(row.percent ?? 0),
+    status: (row.status === 'completed' ? 'completed' : 'in_progress') as 'completed' | 'in_progress',
+    lastSection: String(row.last_section ?? ''),
+    completedSections: Array.isArray(row.completed_sections) ? row.completed_sections.map(String) : [],
+  })).filter((r) => r.slug);
+}
+
+export async function logAdminAudit(action: string, targetType: string, targetId?: string, metadata: Record<string, unknown> = {}) {
+  if (!supabase) return;
+  const user = await getCurrentUser();
+  if (!user) return;
+  await supabase.from('admin_audit_logs').insert({
+    actor_id: user.id, action, target_type: targetType,
+    target_id: targetId ?? null, metadata,
   });
-  return !error;
 }

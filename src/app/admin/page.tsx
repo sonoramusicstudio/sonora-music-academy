@@ -1,2 +1,7 @@
 import { AdminStudio } from '@/components/admin-studio';
-export default function AdminPage() { return <AdminStudio />; }
+
+export const metadata = { title: 'Admin Studio — SONORA' };
+
+export default function AdminPage() {
+  return <AdminStudio />;
+}
