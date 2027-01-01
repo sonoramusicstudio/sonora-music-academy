@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+coverage/
+android/.gradle/
+android/build/
+.DS_Store
+test-results/
+playwright-report/
+*.log
