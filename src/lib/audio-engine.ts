@@ -268,7 +268,7 @@ export class SonoraAudioEngine {
     // Load AudioWorklet asynchronously; keep native WaveShaper fallback
     try {
       if (ctx.audioWorklet) {
-        await ctx.audioWorklet.addModule('/audio-processor.js');
+        await ctx.audioWorklet.addModule(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/audio-processor.js`);
         this.workletLoaded = true;
         this.workletNode = new AudioWorkletNode(ctx, 'sonora-saturation');
         this.analyser.disconnect();

@@ -1,7 +1,10 @@
 /* SONORA offline service worker — caches the static-export shell for PWA offline use.
-   Strategy: cache-first for static assets, network-first for navigations (falls back to cache/offline page). */
-const CACHE = 'sonora-v1.0';
-const PRECACHE = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
+   Strategy: cache-first for static assets, network-first for navigations (falls back to cache/offline page).
+   Location-independent: derives its base path from the script URL, so it works on
+   any subpath deployment (e.g. GitHub Pages project sites). */
+const CACHE = 'sonora-shell-v1';
+const BASE = new URL('.', self.location.href).pathname; // ends with '/'
+const PRECACHE = [`${BASE}`, `${BASE}manifest.webmanifest`, `${BASE}icon.svg`, `${BASE}icon-192.png`, `${BASE}icon-512.png`];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -15,15 +18,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
+  const request = event.request;
   if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (!url.origin.endsWith(self.location.origin) && url.origin !== self.location.origin) return;
 
   // Navigations: network-first, cache fallback.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(request).then((r) => r || caches.match('/'))),
+      fetch(request).catch(() => caches.match(request).then((r) => r || caches.match(`${BASE}`))),
     );
     return;
   }
@@ -32,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(request).then((cached) => {
       const network = fetch(request).then((res) => {
-        if (res.ok && request.destination === 'script' || request.destination === 'style' || request.destination === 'image' || request.destination === 'font') {
+        if (res && res.status === 200) {
           caches.open(CACHE).then((c) => c.put(request, res.clone()));
         }
         return res;
