@@ -13,9 +13,9 @@ Deno.serve(async (req) => {
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
-    const { data: chapters, error } = await supabase.from('textbook_chapters').select('slug,title,summary,reference_list').eq('status', 'published').limit(20);
+    const { data: chapters, error } = await supabase.from('lessons').select('slug,title_en,summary_en').eq('is_published', true).limit(50);
     if (error) throw error;
-    const approved = (chapters ?? []).map((c) => ({ slug: c.slug, title: c.title, summary: c.summary ?? '', references: c.reference_list ?? [] }));
+    const approved = (chapters ?? []).map((c) => ({ slug: c.slug, title: c.title_en, summary: c.summary_en ?? '', references: [] }));
     const apiKey = Deno.env.get('AI_PROVIDER_API_KEY');
     const baseUrl = Deno.env.get('AI_PROVIDER_BASE_URL');
     const model = Deno.env.get('AI_MODEL') ?? 'sonora-grounded';
